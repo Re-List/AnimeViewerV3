@@ -4,9 +4,9 @@
 
 <img src="https://raw.githubusercontent.com/Re-List/AnimeViewerV3/main/frontend/public/logo.png" width="180" alt="Re:List Logo">
 
-**A high-performance, ad-free desktop anime streaming and catalog player with seamless cloud synchronization.**
+**A high-performance, ad-free desktop anime streaming and catalog player — local-first, no account required.**
 
-[![Version](https://img.shields.io/badge/version-1.3.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-brightgreen.svg?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg?style=for-the-badge)](LICENSE)
 [![React](https://img.shields.io/badge/React-19.0-61dafb.svg?style=for-the-badge&logo=react)](https://react.dev/)
@@ -20,6 +20,15 @@
 
 ## 🌟 Key Features
 
+- **🍿 Watch 2Gether (no sign-in)**:
+  - Create a room and share its invite link (`…/#/party/relist-xxxxxxx`) — whoever opens it lands on the same anime, episode and server.
+  - Built-in room chat with names and avatars, a live member list, and a 3-2-1 "start together" countdown.
+  - Episode, server, subtitle and dub changes are published to the room instantly, and new members catch up to whatever is on screen.
+  - Rooms run over a public peer-to-peer relay, so there is no Re:List server and nothing is stored; each person plays the video in their own player.
+- **🪟 Theme-Aware Startup Screen**:
+  - Each launch plays the Re:List wordmark animation with a hand-drawn garden of stems, leaves and roses that grows and withers.
+  - The loading screen reads the active theme (including custom themes), so its background, lettering and flowers match what you picked.
+  - Frameless window with its own minimize / maximize / close title bar; the app still opens fullscreen and `F11` toggles the title bar.
 - **🗂️ Advanced Genre Discovery & Catalog**:
   - Full genre support with dedicated catalog exploration pages.
   - Interactive browse-by-genre grid directly on the home screen.
@@ -30,13 +39,16 @@
   - Smart external video network and search integration for unhosted titles.
 - **⭐ 1-Click MyAnimeList & AniList Sync**:
   - Direct 1-click OAuth PKCE connection for MyAnimeList without needing your own developer Client ID.
+  - Tokens and API calls stay on the local backend — never in the browser.
   - Automatic progress tracking when finishing episodes.
   - One-click full library import from MAL into your local Watch List.
-  - On-demand Pause/Resume toggle for auto-sync.
+  - On-demand Pause/Resume toggle for auto-sync, plus a reconnect banner when a session needs attention.
 - **📅 Weekly Simulcast Broadcast Schedule**:
   - Browse airing schedules by day of the week with real-time countdown clocks for upcoming releases.
-- **⚡ Next-Episode Pre-Buffering**:
+- **⚡ Next-Episode Pre-Buffering & Playback Controls**:
   - Hidden stream pre-caching ensures zero wait times when binge-watching series.
+  - All 10 hosts available in Settings (MegaPlay, Megavid, Anixo, VidHawk, Flixera, TryEmbed, CineXtream, AniEmbed, NontonGo, Ani.pm).
+  - After an episode ends, press `>` (ArrowRight) to jump to the next one.
 - **🎨 Dynamic Theming Engine**:
   - 6 built-in presets: *Midnight Velvet*, *Cyber Neon*, *Crimson Eclipse*, *Emerald Abyss*, *Sakura Day*, and *Nordic Frost*.
   - Real-time custom 2-color gradient creator with persistent CSS variable styling.
@@ -44,8 +56,9 @@
   - Dynamically broadcasts current anime title, episode number, and official poster artwork to your Discord profile.
 - **🛡️ Built-in Ad-Shield**:
   - Electron window filters intercept and kill 100% of third-party streaming iframe ad redirects and popunders.
-- **🔒 100% Offline Database**:
-  - Stores your history, favorites, and settings locally in SQLite (`%APPDATA%`). No external telemetry, tracking, or account lock-in.
+- **🔒 100% Offline Database, No Accounts**:
+  - Watch history, favorites and settings live in a local SQLite file under `%APPDATA%`. There is no login, no profile and no Re:List account.
+  - No external telemetry, tracking or account lock-in.
 
 ---
 
@@ -55,8 +68,19 @@
 | :--- | :--- |
 | **Desktop Wrapper** | Electron, Electron Builder, Electron Updater, Discord-RPC |
 | **Frontend UI** | React 19, Vite, React Router v7, Lucide Icons, Vanilla CSS Variables |
-| **Local Server** | Express 5, SQLite3 / SQLite, Axios, CORS, Path-to-Regexp v8 |
+| **Local Server** | Express 5, `node:sqlite` (built-in), Axios, CORS, Path-to-Regexp v8 |
 | **Metadata Sources** | AniList GraphQL API, MyAnimeList v2 REST API |
+| **Watch 2Gether** | Public ntfy.sh relay + browser messages (no Re:List server) |
+
+---
+
+## 🏗️ Architecture
+
+- **`main.js`** — Electron main process: starts the Express backend, opens the frameless window, blocks popups/redirects, unblocks known embed hosts (`X-Frame-Options` / CSP `frame-ancestors`), injects the player `ended` bridge, and forwards window controls, Discord RPC and next-episode events.
+- **`preload.js`** — the isolated bridge for window controls and IPC exposed to the React app.
+- **`backend/`** — Express 5 API on `http://localhost:5000`: catalog/metadata proxying, MAL OAuth + sync, downloads, and SQLite storage (`node:sqlite`, no native build step).
+- **`frontend/`** — React 19 + Vite app, code-split per route. Pages load lazily, and every page except the home shell is its own chunk.
+- **Packaging** — `electron-builder` produces an NSIS installer from `dist-installer/`; `build.files` ships `main.js`, `preload.js`, `logo.ico`, `logo.png`, `terms.txt`, `backend/**/*` (excluding `backend/node_modules` and the local `database.sqlite`) and the built `frontend/dist`.
 
 ---
 
@@ -67,22 +91,26 @@
 3. Run the installer, select your install destination, and launch Re:List.
 4. Auto-updates will notify and install automatically on future releases.
 
+There is no sign-up and no sign-in: the app opens straight into the catalog, and Watch 2Gether rooms are joined with a link.
+
 ---
 
 ## 🛠️ Building from Source
 
 ### Prerequisites
+- Windows x64 (the NSIS installer target needs a Windows host)
 - [Node.js](https://nodejs.org/) (v18 or v20 LTS recommended)
 - Git
 
 ### Setup & Run
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/Re-List/AnimeViewerV3.git](https://github.com/Re-List/AnimeViewerV3.git)
+git clone https://github.com/Re-List/AnimeViewerV3.git
 cd AnimeViewerV3
 
-# 2. Install root dependencies
+# 2. Install dependencies (root and frontend)
 npm install
+cd frontend && npm install && cd ..
 
-# 3. Build the React frontend & start application
+# 3. Build the React frontend & start the application
 npm start
