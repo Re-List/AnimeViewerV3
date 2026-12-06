@@ -27,7 +27,8 @@
   - Server and sub/dub switches are announced in chat by name (e.g. "Alex switched the server to MegaPlay"), and starting an episode posts "Alex started playing EP 5".
   - Episode, server, subtitle and dub changes are published to the room instantly, and new members catch up to whatever is on screen.
   - Rooms run over a public peer-to-peer relay, so there is no Re:List server and nothing is stored; each person plays the video in their own player.
-  - Leaving a room keeps it in your recent list on the Watch 2Gether page. The ✕ beside a recent room (or **Delete room** inside the room) removes it and clears the shared anime/episode, so the code reopens empty.
+  - Leaving a room keeps it in your recent list on the Watch 2Gether page. The ✕ beside a recent room (or **Delete room** inside the room) removes it and resets the shared room, so reusing the code opens an empty room with no old anime, episode or chat.
+  - The member list only counts people who are actually connected: each install has one member id and relay history older than 45 seconds is ignored, so reloading a room does not leave ghosts behind.
 - **🪟 Theme-Aware Startup Screen**:
   - Each launch plays the Re:List wordmark animation with a hand-drawn garden of stems, leaves and roses that grows and withers.
   - The loading screen reads the active theme (including custom themes), so its background, lettering and flowers match what you picked.

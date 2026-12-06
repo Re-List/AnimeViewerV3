@@ -273,8 +273,28 @@ function handleEnvelope(raw) {
   if (!payload?.k || !payload.from || payload.from === conn.selfId) return;
 
   const now = Date.now();
+  // The relay replays up to 20 minutes of traffic to every new subscriber, so
+  // use the relay's own timestamp (not the sender's clock) to tell who is in
+  // the room now from who was here earlier and has already left.
+  const relayTime = Number(envelope.time) > 0 ? Number(envelope.time) * 1000 : 0;
+  const sentAt = relayTime || Number(payload.at) || now;
+  const stale = now - sentAt > MEMBER_TTL_MS;
+
+  // Deleting a room publishes a reset marker. Everything relayed from before
+  // it belongs to the room that was deleted, so drop it and start empty.
+  if (payload.k === "reset") {
+    conn.resetAt = Math.max(conn.resetAt || 0, sentAt);
+    conn.members.clear();
+    commit({ messages: [] });
+    refreshMembers();
+    adoptRoom(CLEARED_ROOM);
+    return;
+  }
+
+  if (sentAt < (conn.resetAt || 0)) return;
 
   if (payload.k === "join") {
+    if (stale) return;
     conn.members.set(payload.from, {
       id: payload.from,
       name: payload.name || "Someone",
@@ -289,6 +309,7 @@ function handleEnvelope(raw) {
   }
 
   if (payload.k === "leave") {
+    if (stale) return;
     conn.members.delete(payload.from);
     refreshMembers();
     return;
@@ -332,6 +353,7 @@ function handleEnvelope(raw) {
   }
 
   if (payload.k === "ping") {
+    if (stale) return;
     const member = conn.members.get(payload.from);
     conn.members.set(payload.from, {
       id: payload.from,
@@ -371,9 +393,11 @@ export function joinParty(code, identity) {
 
   leaveParty({ silent: true, forget: false });
 
-  const selfId = crypto.randomUUID();
+  // Keep the install's identity as the member id: reloading the page then
+  // replaces your own entry instead of leaving a ghost of your last visit.
+  const selfId = identity?.id || crypto.randomUUID();
   const me = {
-    id: identity?.id || selfId,
+    id: selfId,
     name: identity?.name || "Viewer",
     avatar: identity?.avatar || null,
   };
@@ -387,6 +411,7 @@ export function joinParty(code, identity) {
     source,
     seen: new Set(),
     members: new Map(),
+    resetAt: 0,
     selfIdentity: { name: me.name, avatar: me.avatar },
     heartbeat: null,
     prune: null,
@@ -477,7 +502,7 @@ export async function deleteRoom(code) {
       method: "POST",
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({
-        k: "state",
+        k: "reset",
         from: crypto.randomUUID(),
         at: Date.now(),
         room: CLEARED_ROOM,

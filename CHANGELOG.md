@@ -15,7 +15,8 @@
 * **Who is in the room**: the top bar shows a live avatar for each member (a green dot means the relay is connected).
 * **Start notice instead of a countdown**: the old 3-2-1 overlay is gone; pressing “I'm starting EP n” posts “Alex started playing EP 5” in chat for everyone. Each person watches in their own player, so the room syncs the anime, episode, server and chat rather than the video itself.
 * **Stay in sync**: changing the episode, server, subtitles or dub is published to the room immediately, and a new member catches up to whatever is on screen.
-* **Delete a room**: leaving keeps the room in your recent list — the ✕ beside a recent room on the Watch 2Gether page, or **Delete room** inside the room, removes it and clears the shared anime/episode so the code opens empty next time.
+* **Delete a room**: leaving keeps the room in your recent list — the ✕ beside a recent room on the Watch 2Gether page, or **Delete room** inside the room, removes it and resets the shared room, so using that code again opens an empty room with no old anime, episode or chat.
+* **No more ghost members**: each install keeps one member id, and relay traffic older than 45 seconds is no longer treated as presence, so reloading or rejoining shows only the people who are actually in the room instead of everyone who was ever there.
 * **Peer-to-peer relay**: rooms use a public relay (ntfy.sh) instead of a Re:List server, so nothing is stored anywhere and the room has nothing to clean up after everyone leaves. The chat is only as private as the invite link.
 
 ### 🪟 Window & Startup
