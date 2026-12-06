@@ -40,18 +40,20 @@ router.post("/", async (req, res) => {
 
         await db.run(
             `
-            INSERT INTO history (anime_id, title, image, episode, watched_at, hidden)
-            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, 0)
+            INSERT INTO history (anime_id, title, title_english, image, episode, watched_at, hidden)
+            VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0)
             ON CONFLICT(anime_id) DO UPDATE SET
-                episode    = excluded.episode,
-                watched_at = CURRENT_TIMESTAMP,
-                title      = excluded.title,
-                image      = excluded.image,
-                hidden     = 0
+                episode       = excluded.episode,
+                watched_at    = CURRENT_TIMESTAMP,
+                title         = excluded.title,
+                title_english = COALESCE(excluded.title_english, history.title_english),
+                image         = excluded.image,
+                hidden        = 0
             `,
             [
                 Number(anime.mal_id),
                 anime.title,
+                anime.title_english || anime.title_english_name || null,
                 anime.images?.jpg?.image_url || "",
                 Number(episode)
             ]

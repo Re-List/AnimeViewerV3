@@ -99,3 +99,63 @@ export async function syncEpisodeToAniList(malId, episode, isCompleted = false) 
     console.warn("[AniList] Auto-sync skipped or failed:", err.message);
   }
 }
+
+// Continue Watching stores whatever title it was given when an episode was
+// opened, and older rows kept the Japanese one. AniList knows the English
+// title for a MAL id without a token, so the English names are fetched once
+// and cached for the lists that show them.
+const ENGLISH_TITLES_KEY = "relist_english_titles";
+const KANA_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]/;
+
+export function readEnglishTitleCache() {
+  try {
+    const raw = localStorage.getItem(ENGLISH_TITLES_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function readCachedEnglishTitle(malId) {
+  if (!malId) return null;
+  return readEnglishTitleCache()[malId] || null;
+}
+
+function writeEnglishTitleCache(map) {
+  try {
+    localStorage.setItem(ENGLISH_TITLES_KEY, JSON.stringify(map));
+  } catch {
+    // storage unavailable
+  }
+}
+
+export async function fetchEnglishTitles(malIds) {
+  const ids = [
+    ...new Set(
+      (malIds || []).map((value) => parseInt(value, 10)).filter((value) => Number.isInteger(value) && value > 0)
+    ),
+  ].slice(0, 60);
+  if (!ids.length) return {};
+
+  const fields = ids.map((id, index) => `m${index}: Media(idMal: ${id}) { title { english } }`).join("\n");
+  const query = `query {\n${fields}\n}`;
+
+  const res = await axios.post(
+    ANILIST_API,
+    { query },
+    { headers: { "Content-Type": "application/json", Accept: "application/json" }, timeout: 15000 }
+  );
+
+  const data = res.data?.data || {};
+  const resolved = {};
+  ids.forEach((id, index) => {
+    const english = data[`m${index}`]?.title?.english;
+    if (english && !KANA_RE.test(english)) resolved[id] = english;
+  });
+
+  if (Object.keys(resolved).length) {
+    writeEnglishTitleCache({ ...readEnglishTitleCache(), ...resolved });
+  }
+  return resolved;
+}

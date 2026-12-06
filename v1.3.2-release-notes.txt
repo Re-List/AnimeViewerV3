@@ -1,0 +1,15 @@
+We are thrilled to release **Re:List v1.3.2**, expanding playback with six new streaming servers, more reliable in-app embeds, and key player fixes for a smoother viewing experience.
+
+### 🚀 Major Improvements & New Features
+
+* **📺 Expanded Streaming Servers:**
+  * Added 6 new playback sources — Flixera, TryEmbed, CineXtream, AniEmbed, NontonGo, and Ani.pm — bringing the in-app player to 10 servers total.
+* **🔗 Unified Server Selection:**
+  * Moved the server list into a shared source of truth (`playerSources.js`) so the player and Settings stay in sync.
+  * The Settings server picker now shows every available server instead of only the original four.
+
+### 🐛 Bug Fixes & Stability
+
+* Fixed `ERR_BLOCKED_BY_RESPONSE` errors on supported hosts (e.g. Flixera, NontonGo) by stripping `X-Frame-Options` and `frame-ancestors` headers in Electron, allowing those players to load correctly inside the app.
+* Fixed the iframe fullscreen button failing after skipping episodes with `>`, `N`/`P`, or the next/previous controls by exiting page fullscreen before each episode change, preventing stale fullscreen state (no refresh required).
+* Fixed the “What’s New” popup so it appears once per update and stays dismissed after being closed for v1.3.2.

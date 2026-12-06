@@ -157,6 +157,9 @@ function createWindow() {
 
   mainWindow = new BrowserWindow({
     title: "Re:List",
+    // Frameless: the renderer draws its own minimize/maximize/close buttons.
+    // They only appear in windowed mode, so the app can still open fullscreen.
+    frame: false,
     fullscreen: true,
     backgroundColor: "#0a0a0a",
     width: 1280,
@@ -175,6 +178,25 @@ function createWindow() {
   mainWindow.maximize();
   mainWindow.setFullScreen(true);
   mainWindow.setTitle("Re:List");
+
+  // F11 leaves/applies fullscreen. Leaving it reveals the custom title bar.
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.key !== "F11") return;
+    event.preventDefault();
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  });
+
+  const sendWindowState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send("window-state", {
+      fullscreen: mainWindow.isFullScreen(),
+      maximized: mainWindow.isMaximized(),
+    });
+  };
+  mainWindow.on("enter-full-screen", sendWindowState);
+  mainWindow.on("leave-full-screen", sendWindowState);
+  mainWindow.on("maximize", sendWindowState);
+  mainWindow.on("unmaximize", sendWindowState);
 
   // Let the known embed hosts load inside the player iframe.
   allowEmbedFrames(mainWindow.webContents.session);
@@ -310,6 +332,24 @@ ipcMain.on("clear-discord-status", () => {
 ipcMain.on("player-ended", (event, ended) => {
   playerEnded = !!ended;
 });
+
+// Frameless window controls (minimize / maximize / close)
+ipcMain.on("window-control", (event, action) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (action === "minimize") {
+    mainWindow.minimize();
+  } else if (action === "maximize") {
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  } else if (action === "close") {
+    mainWindow.close();
+  }
+});
+
+ipcMain.handle("window-state:get", () => ({
+  fullscreen: mainWindow && !mainWindow.isDestroyed() ? mainWindow.isFullScreen() : true,
+  maximized: mainWindow && !mainWindow.isDestroyed() ? mainWindow.isMaximized() : false,
+}));
 
 // Safely open external authentication and documentation links in default browser
 ipcMain.on("open-external", (event, url) => {

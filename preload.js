@@ -21,4 +21,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("next-episode", handler);
     return () => ipcRenderer.removeListener("next-episode", handler);
   },
+  // Frameless window controls; the buttons only show in windowed mode (F11).
+  minimizeWindow: () => {
+    ipcRenderer.send("window-control", "minimize");
+  },
+  toggleMaximizeWindow: () => {
+    ipcRenderer.send("window-control", "maximize");
+  },
+  closeWindow: () => {
+    ipcRenderer.send("window-control", "close");
+  },
+  getWindowState: () => ipcRenderer.invoke("window-state:get"),
+  onWindowState: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on("window-state", handler);
+    return () => ipcRenderer.removeListener("window-state", handler);
+  },
 });

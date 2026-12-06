@@ -63,7 +63,7 @@
 ## 📦 Installation
 
 1. Navigate to the [Latest Releases](https://github.com/Re-List/AnimeViewerV3/releases) page.
-2. Download **`ReList-Setup-1.3.1.exe`**.
+2. Download **`ReList-Setup-1.3.0.exe`**.
 3. Run the installer, select your install destination, and launch Re:List.
 4. Auto-updates will notify and install automatically on future releases.
 

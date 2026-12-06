@@ -3,6 +3,9 @@ import { lazy, Suspense, useState, useEffect, useSyncExternalStore } from "react
 import { HashRouter as Router, Routes, Route, Link, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import SearchBar from "./components/SearchBar";
+import BootLoader from "./components/BootLoader";
+import { WindowControls } from "./components/WindowControls";
+import { useWindowState, TITLE_BAR_HEIGHT } from "./services/windowState";
 import { initTheme } from "./services/themeService";
 import {
   detectLegacyMALToken,
@@ -27,11 +30,27 @@ const Player = lazy(() => import("./pages/Player"));
 const ContinueWatching = lazy(() => import("./pages/ContinueWatching"));
 const Search = lazy(() => import("./pages/Search"));
 const GenreResults = lazy(() => import("./pages/GenreResults"));
+const Watch2Gether = lazy(() => import("./pages/Watch2Gether"));
+const PartyRoom = lazy(() => import("./pages/PartyRoom"));
 
 // Injected at build time from the root package.json (see vite.config.js).
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
 
 const RELEASE_CHANGELOG = [
+  {
+    category: "🍿 Watch 2Gether",
+    items: [
+      "Open a room, share the invite link, and everyone lands on the same anime, episode and server. No sign-in needed — the room lasts only while someone is in it.",
+      "Each room has built-in chat, a member list, and a “Start together” countdown so everyone presses play at the same moment."
+    ]
+  },
+  {
+    category: "🪟 Window & Startup",
+    items: [
+      "Re:List now draws its own minimize, maximize/restore and close buttons in a slim title bar. The app still opens fullscreen — press F11 to leave fullscreen and the buttons appear, and F11 again to go back.",
+      "A new startup animation plays every launch: the Re:List wordmark grows a hand-drawn garden that withers and regrows, coloured to match the theme you have selected."
+    ]
+  },
   {
     category: "▶️ Player & Servers",
     items: [
@@ -51,6 +70,7 @@ const RELEASE_CHANGELOG = [
   {
     category: "🐛 Fixes & Polish",
     items: [
+      "Starting the app no longer fails with “Could not locate the bindings file”: the database now uses the SQLite engine built into the app runtime instead of a separately compiled native module.",
       "Toggling the 18+ filter no longer blanks the app, and adult genres show a hidden-content notice with a one-click reveal instead of an empty page.",
       "Genre pages report provider errors with a retry button, switching player servers no longer reloads the episode, and watchlist buttons stay in sync across every card on screen.",
       "History can be cleared in one go, the genre browser starts collapsed, light-theme contrast is improved, and the initial bundle is smaller thanks to per-route loading."
@@ -167,6 +187,10 @@ function AppContent() {
     () => localStorage.getItem("relist_last_seen_version") !== APP_VERSION
   );
   const [unreadBadgeCount, setUnreadBadgeCount] = useState(0);
+  const [booting, setBooting] = useState(true);
+  const windowState = useWindowState();
+  const showTitleBar = windowState.available && !windowState.fullscreen;
+  const topOffset = showTitleBar ? TITLE_BAR_HEIGHT : 0;
   const location = useLocation();
 
   useEffect(() => {
@@ -199,7 +223,17 @@ function AppContent() {
   };
 
   return (
-    <div className="app-container" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bg-primary)" }}>
+    <div
+      className="app-container"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        background: "var(--bg-primary)",
+        paddingTop: topOffset,
+      }}
+    >
+      <WindowControls state={windowState} />
       <style>{`
         ::-webkit-scrollbar {
           width: 6px;
@@ -231,7 +265,7 @@ function AppContent() {
       <header
         style={{
           position: "sticky",
-          top: 0,
+          top: topOffset,
           zIndex: 1000,
           backdropFilter: "blur(14px)",
           backgroundColor: "var(--bg-surface)",
@@ -284,7 +318,7 @@ function AppContent() {
           <SearchBar />
         </div>
 
-        <nav style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+        <nav style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap", rowGap: "8px" }}>
           <Link
             to="/"
             style={{
@@ -368,6 +402,26 @@ function AppContent() {
           >
             Settings
           </Link>
+
+          <Link
+            to="/watch2gether"
+            style={{
+              color:
+                location.pathname.startsWith("/watch2gether") || location.pathname.startsWith("/party")
+                  ? "var(--accent-color)"
+                  : "var(--text-primary)",
+              textDecoration: "none",
+              fontWeight:
+                location.pathname.startsWith("/watch2gether") || location.pathname.startsWith("/party")
+                  ? 700
+                  : 600,
+              fontSize: "0.95rem",
+              transition: "color 0.2s ease"
+            }}
+          >
+            Watch 2Gether
+          </Link>
+
         </nav>
       </header>
 
@@ -402,6 +456,8 @@ function AppContent() {
           <Route path="/player/:id/:episode" element={<Player />} />
 
           <Route path="/continue-watching" element={<ContinueWatching />} />
+          <Route path="/watch2gether" element={<Watch2Gether />} />
+          <Route path="/party/:code" element={<PartyRoom />} />
         </Routes>
         </Suspense>
       </main>
@@ -448,8 +504,7 @@ function AppContent() {
             </div>
 
             <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", lineHeight: 1.5, marginTop: 0 }}>
-              Version {APP_VERSION} adds more working player servers, fixes embeds that refused to load, and makes the
-              &quot;&gt;&quot; key jump to the next episode once the current one ends. MAL users on the old token still need a one-time reconnect.
+              Version {APP_VERSION} keeps watch 2Gether rooms with built-in chat, the window title bar, the themed startup screen, the full server list, and the sync and download improvements.
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "16px", margin: "20px 0" }}>
@@ -498,6 +553,8 @@ function AppContent() {
           </div>
         </div>
       )}
+
+      {booting && <BootLoader onDone={() => setBooting(false)} />}
     </div>
   );
 }

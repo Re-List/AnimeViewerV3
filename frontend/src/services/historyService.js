@@ -9,7 +9,10 @@ export async function addHistory(anime, episode) {
   await axios.post(API, {
     anime: {
       mal_id: anime.mal_id || anime.id || anime.anime_id,
-      title: anime.title || anime.title_english || "Unknown",
+      // English first: Continue Watching should never fall back to the
+      // Japanese title when the English one is available.
+      title: anime.title_english || anime.title || "Unknown",
+      title_english: anime.title_english || null,
       images: {
         jpg: {
           image_url: anime.images?.jpg?.image_url || anime.image || "",

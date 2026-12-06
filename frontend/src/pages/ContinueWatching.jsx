@@ -1,5 +1,5 @@
 // frontend/src/pages/ContinueWatching.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -7,12 +7,18 @@ import {
   hideFromContinueWatching,
   hideAllFromContinueWatching,
 } from "../services/historyService";
+import { fetchEnglishTitles, readEnglishTitleCache } from "../services/anilistService";
+
+const KANA_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]/;
 
 function ContinueWatching() {
   const [continueList, setContinueList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showClearModal, setShowClearModal] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  // English titles for rows saved before the app started storing them.
+  const [englishTitles, setEnglishTitles] = useState(() => readEnglishTitleCache());
+  const attemptedTitlesRef = useRef(new Set());
 
   useEffect(() => {
     async function load() {
@@ -27,6 +33,36 @@ function ContinueWatching() {
     }
     load();
   }, []);
+
+  useEffect(() => {
+    const missing = continueList
+      .filter((item) => {
+        const id = item.anime_id;
+        if (!id || attemptedTitlesRef.current.has(id)) return false;
+        if (item.title_english || englishTitles[id]) return false;
+        return KANA_RE.test(item.title || "");
+      })
+      .map((item) => item.anime_id)
+      .slice(0, 60);
+
+    if (!missing.length) return undefined;
+    missing.forEach((id) => attemptedTitlesRef.current.add(id));
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const resolved = await fetchEnglishTitles(missing);
+        if (cancelled || !Object.keys(resolved).length) return;
+        setEnglishTitles((prev) => ({ ...prev, ...resolved }));
+      } catch (error) {
+        console.warn("[continue] could not read English titles:", error?.message || error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [continueList, englishTitles]);
 
   const handleHide = async (e, animeId) => {
     e.preventDefault();
@@ -185,6 +221,7 @@ function ContinueWatching() {
             const id = item.anime_id;
             const episode = parseInt(item.episode, 10) || 1;
             const progress = getProgress(id, episode);
+            const displayTitle = item.title_english || englishTitles[id] || item.title;
             const image =
               item.image ||
               item.images?.jpg?.large_image_url ||
@@ -240,7 +277,7 @@ function ContinueWatching() {
                       {image ? (
                         <img
                           src={image}
-                          alt={item.title}
+                          alt={displayTitle}
                           referrerPolicy="no-referrer"
                           style={{ width: "100%", height: "240px", objectFit: "cover", display: "block", background: "var(--bg-primary)" }}
                         />
@@ -311,7 +348,7 @@ function ContinueWatching() {
                           textOverflow: "ellipsis",
                         }}
                       >
-                        {item.title}
+                        {displayTitle}
                       </h4>
                       {progress ? (
                         <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>

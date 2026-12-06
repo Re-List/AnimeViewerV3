@@ -9,6 +9,7 @@ import {
   uniqueById,
 } from "../services/animeService";
 import { getContinueWatching } from "../services/historyService";
+import { readCachedEnglishTitle } from "../services/anilistService";
 import AnimeTile from "../components/AnimeTile";
 import GenreBrowser from "../components/GenreBrowser";
 
@@ -345,7 +346,7 @@ function Home() {
                   Continue Watching
                 </h2>
               </div>
-              <Link to="/continue" style={{ color: "var(--text-muted)", fontSize: "13px", textDecoration: "none" }}>
+              <Link to="/continue-watching" style={{ color: "var(--text-muted)", fontSize: "13px", textDecoration: "none" }}>
                 See all
               </Link>
             </div>
@@ -353,6 +354,8 @@ function Home() {
             <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "6px" }}>
               {data.cont.slice(0, 12).map((item) => {
                 const percent = readProgressPercent(item.anime_id, item.episode);
+                const displayTitle =
+                  item.title_english || readCachedEnglishTitle(item.anime_id) || item.title;
                 return (
                   <Link
                     key={item.anime_id}
@@ -369,7 +372,7 @@ function Home() {
                       <div style={{ position: "relative" }}>
                         <img
                           src={item.image || ""}
-                          alt={item.title}
+                          alt={displayTitle}
                           loading="lazy"
                           style={{
                             width: "100%",
@@ -401,7 +404,7 @@ function Home() {
                             marginBottom: "1px",
                           }}
                         >
-                          {item.title}
+                          {displayTitle}
                         </div>
                         <div style={{ fontSize: "10px", color: "var(--text-muted)" }}>Ep {item.episode || 1}</div>
                       </div>

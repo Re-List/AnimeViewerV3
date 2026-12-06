@@ -1,3 +1,48 @@
+# Re:List v1.4.0 Release Notes
+
+**Re:List v1.4.0** adds Watch 2Gether rooms with built-in chat, a proper window title bar, and a new animated startup screen that follows the theme you have selected.
+
+> **Window buttons:** the app still opens fullscreen by default. Press `F11` to leave fullscreen — the minimize, maximize/restore and close buttons appear in a slim title bar — and press `F11` again to go back to fullscreen.
+
+---
+
+### 🍿 Watch 2Gether
+
+* **Rooms with an invite link**: create a room and share `…/#/party/relist-xxxxxxx`. Anyone with the link lands on the same anime, episode and server — no sign-in needed.
+* **Room chat**: messages carry the name and avatar of the person sending them, appear for everyone in the room, and stay visible while you both watch.
+* **Who is in the room**: the top bar shows a live avatar for each member (a green dot means the relay is connected).
+* **Start together**: counts everyone down 3-2-1 so you all press play at the same moment. Each person watches in their own player, so the room syncs the anime, episode, server and chat rather than the video itself.
+* **Stay in sync**: changing the episode, server, subtitles or dub is published to the room immediately, and a new member catches up to whatever is on screen.
+* **Peer-to-peer relay**: rooms use a public relay (ntfy.sh) instead of a Re:List server, so nothing is stored anywhere and the room ends when everyone leaves. The chat is only as private as the invite link.
+
+### 🪟 Window & Startup
+
+* **Minimize / maximize / close buttons**: the window is now frameless and draws its own title bar with the three Windows-style controls. It is only visible in windowed mode, so the default fullscreen start is unchanged.
+* **`F11` toggles fullscreen**: use it to reveal or hide the title bar. Maximize/restore inside windowed mode works as expected.
+* **New startup animation**: every launch first plays the Re:List wordmark being typed in, with a hand-drawn garden of stems, leaves and roses growing out of each letter, then withering and growing again.
+* **Theme-aware loading screen**: the animation reads the active theme (including custom themes), so the background, lettering, stems and flowers match whatever theme is selected instead of a fixed palette.
+
+### ▶️ Player & Servers
+
+* **Next episode with `>` after playback ends**: when the embedded player finishes an episode, pressing the `>` (ArrowRight) key now advances to the next episode instead of replaying the end of the current one. Normal mid-episode `>` seeking is unchanged (the app only takes over once the video has actually ended).
+* **All servers in Settings**: the *Default Video Source* picker now shows every available host — MegaPlay, Megavid, Anixo, VidHawk, Flixera, TryEmbed, CineXtream, AniEmbed, NontonGo, Ani.pm — instead of only the first four. The Settings picker and the player now share a single source list so they can't drift.
+* **Embeds that refused to frame now load**: hosts that returned `X-Frame-Options` / CSP `frame-ancestors` (causing `ERR_BLOCKED_BY_RESPONSE` inside the player, e.g. Flixera and NontonGo) are unblocked for the known embed hosts in the app's player window.
+
+### ⭐ Sync & Downloads
+
+* **MyAnimeList sync through the backend**: tokens are no longer stored in the browser. Reconnect once from the MAL banner or Settings if you were using the old browser-stored token; watchlist, history and downloads are untouched.
+* **A MAL reconnect banner** appears at the top of the app when a session needs attention, and a rejected session pauses auto-sync with a single notification instead of failing on every episode.
+* **Downloads** report real progress/stage where available and can fall back across compatible hosts when a source only serves an embedded player page.
+
+### 🐛 Fixes & Polish
+
+* **Starting the app no longer fails with “Could not locate the bindings file”**: the database now uses the SQLite engine built into the app runtime (`node:sqlite`) instead of a separately compiled native module, so nothing native has to be downloaded or compiled.
+* **Toggling the 18+ filter no longer blanks the app**, and adult genres show a hidden-content notice with a one-click reveal instead of an empty page.
+* **Genre pages report provider errors with a retry button**, switching player servers no longer reloads the episode, and watchlist buttons stay in sync across every card on screen.
+* **History can be cleared in one go**, the genre browser starts collapsed, light-theme contrast is improved, and the initial bundle is smaller thanks to per-route loading.
+
+---
+
 # Re:List v1.3.2 Release Notes
 
 **Re:List v1.3.2** improves playback controls and server compatibility, and refreshes the in-app "What's New" notes for this update.
