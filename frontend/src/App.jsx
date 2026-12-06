@@ -41,7 +41,8 @@ const RELEASE_CHANGELOG = [
     category: "🍿 Watch 2Gether",
     items: [
       "Open a room, share the invite link, and everyone lands on the same anime, episode and server. No sign-in needed — the room lasts only while someone is in it.",
-      "Each room has built-in chat, a member list, and a “Start together” countdown so everyone presses play at the same moment."
+      "Each room asks for a display name, keeps a live member list, and has built-in chat that announces who switched the server or sub/dub and who started which episode.",
+      "Leaving keeps a room in your recent list; the ✕ beside it on the Watch 2Gether page (or Delete room inside the room) removes it and clears the shared anime and episode."
     ]
   },
   {
@@ -391,19 +392,6 @@ function AppContent() {
           </Link>
 
           <Link
-            to="/settings"
-            style={{
-              color: location.pathname === "/settings" ? "var(--accent-color)" : "var(--text-primary)",
-              textDecoration: "none",
-              fontWeight: location.pathname === "/settings" ? 700 : 600,
-              fontSize: "0.95rem",
-              transition: "color 0.2s ease"
-            }}
-          >
-            Settings
-          </Link>
-
-          <Link
             to="/watch2gether"
             style={{
               color:
@@ -420,6 +408,19 @@ function AppContent() {
             }}
           >
             Watch 2Gether
+          </Link>
+
+          <Link
+            to="/settings"
+            style={{
+              color: location.pathname === "/settings" ? "var(--accent-color)" : "var(--text-primary)",
+              textDecoration: "none",
+              fontWeight: location.pathname === "/settings" ? 700 : 600,
+              fontSize: "0.95rem",
+              transition: "color 0.2s ease"
+            }}
+          >
+            Settings
           </Link>
 
         </nav>

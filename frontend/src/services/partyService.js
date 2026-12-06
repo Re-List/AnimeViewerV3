@@ -25,7 +25,6 @@ const EMPTY = {
   members: [],
   messages: [],
   room: null,
-  startedAt: null,
 };
 
 let snapshot = { ...EMPTY, messages: [], members: [] };
@@ -93,16 +92,21 @@ function topicFor(code) {
 const RECENT_KEY = "relist_party_recent";
 const IDENTITY_KEY = "relist_party_identity";
 
-// Rooms no longer need an account: each install picks a small local identity
-// the first time it joins a room, and that name/avatar is what other members
-// see in the room and the chat.
+// Rooms no longer need an account: each install keeps a local identity, and the
+// name the viewer picks on first join is what other members see in the room and
+// the chat. `named` stays false until they choose one, so the room asks first.
 export function getLocalIdentity() {
   try {
     const raw = localStorage.getItem(IDENTITY_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed?.id) {
-        return { id: parsed.id, name: parsed.name || "Viewer", avatar: parsed.avatar || null };
+        return {
+          id: parsed.id,
+          name: parsed.name || "",
+          avatar: parsed.avatar || null,
+          named: Boolean(parsed.named),
+        };
       }
     }
   } catch {
@@ -110,11 +114,26 @@ export function getLocalIdentity() {
   }
 
   const id = crypto.randomUUID();
-  const identity = { id, name: `Viewer ${id.slice(0, 4).toUpperCase()}`, avatar: null };
+  const identity = { id, name: "", avatar: null, named: false };
   try {
     localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
   } catch {
     // storage unavailable
+  }
+  return identity;
+}
+
+// Saves the display name the room asked for, so it is only asked once.
+export function setLocalIdentityName(rawName) {
+  const name = String(rawName || "").replace(/\s+/g, " ").trim().slice(0, 24);
+  const current = getLocalIdentity();
+  if (!name) return current;
+
+  const identity = { id: current.id, name, avatar: current.avatar, named: true };
+  try {
+    localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  } catch {
+    // storage unavailable — the name still lasts for this session
   }
   return identity;
 }
@@ -293,12 +312,22 @@ function handleEnvelope(raw) {
 
   if (payload.k === "state") {
     if (!payload.room) return;
-    adoptRoom(payload.room, { startedAt: null });
+    adoptRoom(payload.room);
     return;
   }
 
-  if (payload.k === "start") {
-    commit({ startedAt: Number(payload.startedAt) || now });
+  if (payload.k === "notice") {
+    if (!payload.text) return;
+    pushMessage({
+      id: `${payload.from}-${payload.at || now}-${Math.random().toString(36).slice(2, 7)}`,
+      from: payload.from,
+      name: payload.name || "Someone",
+      avatar: payload.avatar || null,
+      kind: "notice",
+      text: String(payload.text).slice(0, 300),
+      at: Number(payload.at) || now,
+      mine: false,
+    });
     return;
   }
 
@@ -418,23 +447,84 @@ export function leaveParty({ silent = false, forget = true } = {}) {
   commit({ ...EMPTY, messages: [], members: [] });
 }
 
+// An empty room is what a deleted room looks like: anyone who opens the code
+// afterwards starts fresh instead of inheriting the anime and episode.
+const CLEARED_ROOM = {
+  animeId: null,
+  animeTitle: null,
+  animeImage: null,
+  anilistId: null,
+  totalEpisodes: 0,
+  episode: 1,
+  sourceIndex: 0,
+  lang: "sub",
+};
+
+// Deletes a room: leaves it if we are inside, drops it from this install's
+// recent list, and clears the shared state on the relay so the room reopens
+// empty for anyone else who still has the link.
+export async function deleteRoom(code) {
+  const normalized = normalizeRoomCode(code);
+  if (!normalized) return;
+
+  const userId = snapshot.me?.id || getLocalIdentity().id;
+
+  if (connection?.code === normalized) leaveParty({ forget: false });
+  forgetRoom(normalized, userId);
+
+  try {
+    await fetch(`${RELAY}/${topicFor(normalized)}`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        k: "state",
+        from: crypto.randomUUID(),
+        at: Date.now(),
+        room: CLEARED_ROOM,
+      }),
+    });
+  } catch (error) {
+    console.warn("[party] could not clear the room on the relay:", error?.message || error);
+  }
+}
+
 export function updateRoom(patch) {
   if (!connection) return;
   const merged = { ...(snapshot.room || {}), ...patch };
-  const changedAnime = patch.animeId && patch.animeId !== snapshot.room?.animeId;
-  commit({ room: merged, startedAt: changedAnime ? null : snapshot.startedAt });
+  commit({ room: merged });
   publish({ k: "state", at: Date.now(), room: merged });
 }
 
-export function startTogether() {
-  if (!connection) return;
-  const startedAt = Date.now() + 4200;
-  commit({ startedAt });
-  publish({ k: "start", at: Date.now(), startedAt });
+// Room announcements are ordinary chat entries that name the member who did
+// something, so nobody has to be treated as a host.
+function publishNotice(text) {
+  const conn = connection;
+  if (!conn) return;
+  const body = String(text || "").trim().slice(0, 300);
+  if (!body) return;
+
+  const name = snapshot.me?.name || conn.selfIdentity.name || "Someone";
+  const avatar = snapshot.me?.avatar ?? conn.selfIdentity.avatar ?? null;
+  pushMessage({
+    id: `${conn.selfId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    from: conn.selfId,
+    name,
+    avatar,
+    kind: "notice",
+    text: body,
+    at: Date.now(),
+    mine: true,
+  });
+  publish({ k: "notice", at: Date.now(), name, avatar, text: body });
 }
 
-export function clearStart() {
-  commit({ startedAt: null });
+export function announce(text) {
+  publishNotice(text);
+}
+
+export function announceStart(episode) {
+  const name = snapshot.me?.name || "Someone";
+  publishNotice(`${name} started playing EP ${episode}`);
 }
 
 export function sendChat(text) {

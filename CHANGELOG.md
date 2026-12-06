@@ -9,11 +9,14 @@
 ### 🍿 Watch 2Gether
 
 * **Rooms with an invite link**: create a room and share `…/#/party/relist-xxxxxxx`. Anyone with the link lands on the same anime, episode and server — no sign-in needed.
+* **Your display name**: opening a room asks what to call you, and that name (with an avatar initial) is what everyone else sees beside your messages and changes.
 * **Room chat**: messages carry the name and avatar of the person sending them, appear for everyone in the room, and stay visible while you both watch.
+* **Change notices**: switching the server or the sub/dub track posts a small centred line in chat naming who did it — e.g. “Alex switched the server to MegaPlay” — so nobody misses a reload.
 * **Who is in the room**: the top bar shows a live avatar for each member (a green dot means the relay is connected).
-* **Start together**: counts everyone down 3-2-1 so you all press play at the same moment. Each person watches in their own player, so the room syncs the anime, episode, server and chat rather than the video itself.
+* **Start notice instead of a countdown**: the old 3-2-1 overlay is gone; pressing “I'm starting EP n” posts “Alex started playing EP 5” in chat for everyone. Each person watches in their own player, so the room syncs the anime, episode, server and chat rather than the video itself.
 * **Stay in sync**: changing the episode, server, subtitles or dub is published to the room immediately, and a new member catches up to whatever is on screen.
-* **Peer-to-peer relay**: rooms use a public relay (ntfy.sh) instead of a Re:List server, so nothing is stored anywhere and the room ends when everyone leaves. The chat is only as private as the invite link.
+* **Delete a room**: leaving keeps the room in your recent list — the ✕ beside a recent room on the Watch 2Gether page, or **Delete room** inside the room, removes it and clears the shared anime/episode so the code opens empty next time.
+* **Peer-to-peer relay**: rooms use a public relay (ntfy.sh) instead of a Re:List server, so nothing is stored anywhere and the room has nothing to clean up after everyone leaves. The chat is only as private as the invite link.
 
 ### 🪟 Window & Startup
 

@@ -4,14 +4,16 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { getAnimeDetails, getEpisodeCount, searchAnime } from "../services/animeService";
 import { PLAYER_SOURCES } from "../services/playerSources";
 import {
-  clearStart,
+  announce,
+  announceStart,
+  deleteRoom,
   getLocalIdentity,
   joinParty,
   leaveParty,
   normalizeRoomCode,
   roomLink,
   sendChat,
-  startTogether,
+  setLocalIdentityName,
   updateRoom,
   useParty,
 } from "../services/partyService";
@@ -71,7 +73,8 @@ export default function PartyRoom() {
   const { code: routeCode } = useParams();
   const navigate = useNavigate();
   const party = useParty();
-  const [identity] = useState(getLocalIdentity);
+  const [identity, setIdentity] = useState(getLocalIdentity);
+  const [nameDraft, setNameDraft] = useState("");
 
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
@@ -79,12 +82,6 @@ export default function PartyRoom() {
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState(false);
-  const [nowTick, setNowTick] = useState(() => Date.now());
-  const countdown =
-    party.startedAt && party.startedAt > nowTick
-      ? Math.max(1, Math.ceil((party.startedAt - nowTick) / 1000))
-      : null;
-
   const iframeRef = useRef(null);
   const chatEndRef = useRef(null);
 
@@ -93,7 +90,7 @@ export default function PartyRoom() {
   const link = roomLink(party.code || normalized || "");
 
   useEffect(() => {
-    if (!normalized) return;
+    if (!normalized || !identity.named) return;
     if (party.code === normalized) return;
     try {
       joinParty(normalized, identity);
@@ -105,13 +102,6 @@ export default function PartyRoom() {
   }, [normalized, party.code, identity]);
 
   useEffect(() => () => leaveParty({ forget: false }), []);
-
-  // A ticking clock keeps the shared countdown exact without state written
-  // from the effect body: the countdown is derived during render.
-  useEffect(() => {
-    const timer = setInterval(() => setNowTick(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!chatEndRef.current) return;
@@ -203,6 +193,33 @@ export default function PartyRoom() {
     navigate("/watch2gether");
   };
 
+  const handleDelete = () => {
+    const target = party.code || normalized;
+    if (!target) return;
+    const confirmed = window.confirm(
+      "Delete this room? It leaves your recent rooms and reopens empty for everyone who still has the link."
+    );
+    if (!confirmed) return;
+    deleteRoom(target);
+    navigate("/watch2gether");
+  };
+
+  const changeServer = (index) => {
+    updateRoom({ sourceIndex: index });
+    announce(`${identity.name} switched the server to ${sources[index]?.name || "another server"}`);
+  };
+
+  const changeLang = (value) => {
+    updateRoom({ lang: value });
+    announce(`${identity.name} switched to ${value === "dub" ? "Dub" : "Sub"}`);
+  };
+
+  const saveName = (event) => {
+    event.preventDefault();
+    if (!nameDraft.trim()) return;
+    setIdentity(setLocalIdentityName(nameDraft));
+  };
+
   const handleFullscreen = () => {
     const element = iframeRef.current;
     if (!element) return;
@@ -218,6 +235,79 @@ export default function PartyRoom() {
     border: "1px solid var(--border-color)",
     borderRadius: "12px",
   };
+
+  if (!identity.named) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          background: "var(--bg-primary)",
+          color: "var(--text-primary)",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "flex-start",
+          padding: "70px 20px",
+        }}
+      >
+        <form onSubmit={saveName} style={{ ...panel, width: "100%", maxWidth: "420px", padding: "24px" }}>
+          <h1 style={{ margin: "0 0 6px", fontSize: "20px", fontWeight: 800 }}>What should we call you?</h1>
+          <p style={{ margin: "0 0 16px", fontSize: "12.5px", lineHeight: 1.6, color: "var(--text-muted)" }}>
+            Your name is what everyone else in the room sees next to your messages and changes.
+          </p>
+          <input
+            type="text"
+            autoFocus
+            value={nameDraft}
+            maxLength={24}
+            onChange={(event) => setNameDraft(event.target.value)}
+            placeholder="Your name"
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "11px 12px",
+              borderRadius: "9px",
+              border: "1px solid var(--border-color)",
+              background: "var(--bg-primary)",
+              color: "var(--text-primary)",
+              fontSize: "13px",
+              outline: "none",
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!nameDraft.trim()}
+            style={{
+              width: "100%",
+              marginTop: "12px",
+              padding: "12px",
+              borderRadius: "10px",
+              border: "none",
+              background: "var(--accent-gradient, var(--brand-primary))",
+              color: "#ffffff",
+              fontSize: "13.5px",
+              fontWeight: 700,
+              cursor: nameDraft.trim() ? "pointer" : "not-allowed",
+              opacity: nameDraft.trim() ? 1 : 0.6,
+            }}
+          >
+            Join room
+          </button>
+          <Link
+            to="/watch2gether"
+            style={{
+              display: "inline-block",
+              marginTop: "14px",
+              fontSize: "12px",
+              color: "var(--text-muted)",
+              textDecoration: "none",
+            }}
+          >
+            ← Back to rooms
+          </Link>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)", color: "var(--text-primary)", display: "flex", flexDirection: "column" }}>
@@ -304,6 +394,23 @@ export default function PartyRoom() {
           style={{
             padding: "7px 13px",
             borderRadius: "8px",
+            border: "1px solid var(--border-color)",
+            background: "transparent",
+            color: "var(--text-muted)",
+            fontSize: "12.5px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Leave
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          style={{
+            padding: "7px 13px",
+            borderRadius: "8px",
             border: "1px solid #7f1d1d",
             background: "transparent",
             color: "#f87171",
@@ -312,7 +419,7 @@ export default function PartyRoom() {
             cursor: "pointer",
           }}
         >
-          Leave
+          Delete room
         </button>
       </div>
 
@@ -450,46 +557,6 @@ export default function PartyRoom() {
                   </div>
                 )}
 
-                {countdown !== null && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "6px",
-                      background: "rgba(0,0,0,0.72)",
-                      backdropFilter: "blur(4px)",
-                      color: "#ffffff",
-                    }}
-                  >
-                    <div style={{ fontSize: "13px", letterSpacing: "1px", textTransform: "uppercase", opacity: 0.8 }}>
-                      Press play in
-                    </div>
-                    <div style={{ fontSize: "64px", fontWeight: 900, lineHeight: 1 }}>{countdown}</div>
-                  </div>
-                )}
-
-                {countdown === null && party.startedAt && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: "10px",
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      padding: "5px 12px",
-                      borderRadius: "999px",
-                      background: "rgba(0,0,0,0.75)",
-                      color: "#ffffff",
-                      fontSize: "11.5px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    ▶ Everyone pressed play together — start EP {episode}
-                  </div>
-                )}
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
@@ -535,7 +602,7 @@ export default function PartyRoom() {
 
                 <select
                   value={sourceIndex}
-                  onChange={(event) => updateRoom({ sourceIndex: Number(event.target.value) })}
+                  onChange={(event) => changeServer(Number(event.target.value))}
                   style={{
                     padding: "8px 10px",
                     borderRadius: "8px",
@@ -555,7 +622,7 @@ export default function PartyRoom() {
 
                 <select
                   value={lang}
-                  onChange={(event) => updateRoom({ lang: event.target.value })}
+                  onChange={(event) => changeLang(event.target.value)}
                   style={{
                     padding: "8px 10px",
                     borderRadius: "8px",
@@ -572,7 +639,7 @@ export default function PartyRoom() {
 
                 <button
                   type="button"
-                  onClick={startTogether}
+                  onClick={() => announceStart(episode)}
                   style={{
                     padding: "9px 15px",
                     borderRadius: "8px",
@@ -584,26 +651,8 @@ export default function PartyRoom() {
                     cursor: "pointer",
                   }}
                 >
-                  ⏱ Start together
+                  ▶ I'm starting EP {episode}
                 </button>
-
-                {party.startedAt && (
-                  <button
-                    type="button"
-                    onClick={clearStart}
-                    style={{
-                      padding: "9px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border-color)",
-                      background: "transparent",
-                      color: "var(--text-muted)",
-                      fontSize: "12px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Cancel start
-                  </button>
-                )}
 
                 <button
                   type="button"
@@ -625,7 +674,6 @@ export default function PartyRoom() {
                   type="button"
                   onClick={() => {
                     updateRoom({ animeId: null, animeTitle: null, animeImage: null, anilistId: null, totalEpisodes: 0, episode: 1 });
-                    clearStart();
                   }}
                   style={{
                     padding: "9px 12px",
@@ -671,8 +719,22 @@ export default function PartyRoom() {
               </div>
             )}
 
-            {party.messages.map((message) => (
-              <div key={message.id} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+            {party.messages.map((message) =>
+              message.kind === "notice" ? (
+                <div
+                  key={message.id}
+                  style={{
+                    textAlign: "center",
+                    padding: "2px 4px",
+                    fontSize: "11.5px",
+                    lineHeight: 1.5,
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  {message.text}
+                </div>
+              ) : (
+                <div key={message.id} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                 <Avatar name={message.name} avatar={message.avatar} size={26} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
@@ -709,7 +771,8 @@ export default function PartyRoom() {
                   </div>
                 </div>
               </div>
-            ))}
+              )
+            )}
             <div ref={chatEndRef} />
           </div>
 

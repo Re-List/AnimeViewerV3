@@ -1,7 +1,13 @@
 // frontend/src/pages/Watch2Gether.jsx
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getLocalIdentity, makeRoomCode, normalizeRoomCode, readRecentRooms } from "../services/partyService";
+import {
+  deleteRoom,
+  getLocalIdentity,
+  makeRoomCode,
+  normalizeRoomCode,
+  readRecentRooms,
+} from "../services/partyService";
 
 const CARD = {
   background: "var(--bg-surface)",
@@ -15,7 +21,12 @@ export default function Watch2Gether() {
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState("");
   const [identity] = useState(getLocalIdentity);
-  const recent = readRecentRooms(identity.id);
+  const [recent, setRecent] = useState(() => readRecentRooms(identity.id));
+
+  const removeRoom = async (code) => {
+    await deleteRoom(code);
+    setRecent(readRecentRooms(identity.id));
+  };
 
   const createRoom = () => {
     navigate(`/party/${makeRoomCode()}`);
@@ -55,7 +66,7 @@ export default function Watch2Gether() {
         </h1>
         <p style={{ margin: "0 0 24px", color: "var(--text-muted)", fontSize: "13.5px", lineHeight: 1.6 }}>
           Open a room, send the link to a friend who also has Re:List, and you both land on the same anime,
-          episode and server. Room chat is built in.
+          episode and server. You pick a display name on the way in, and room chat is built in.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "18px" }}>
@@ -139,25 +150,54 @@ export default function Watch2Gether() {
 
         {recent.length > 0 && (
           <div style={{ marginTop: "26px" }}>
-            <h2 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 700 }}>Recent rooms</h2>
+            <h2 style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 700 }}>Recent rooms</h2>
+            <p style={{ margin: "0 0 12px", fontSize: "12px", color: "var(--text-muted)" }}>
+              A room stays listed here until you delete it with ✕.
+            </p>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
               {recent.map((code) => (
-                <Link
+                <div
                   key={code}
-                  to={`/party/${code}`}
                   style={{
-                    padding: "9px 14px",
+                    display: "flex",
+                    alignItems: "stretch",
                     borderRadius: "9px",
                     border: "1px solid var(--border-color)",
                     background: "var(--bg-surface)",
-                    color: "var(--text-primary)",
-                    textDecoration: "none",
-                    fontSize: "12.5px",
-                    fontWeight: 600,
+                    overflow: "hidden",
                   }}
                 >
-                  🍿 {code}
-                </Link>
+                  <Link
+                    to={`/party/${code}`}
+                    style={{
+                      padding: "9px 14px",
+                      color: "var(--text-primary)",
+                      textDecoration: "none",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    🍿 {code}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => removeRoom(code)}
+                    title={`Delete room ${code}`}
+                    aria-label={`Delete room ${code}`}
+                    style={{
+                      padding: "0 11px",
+                      border: "none",
+                      borderLeft: "1px solid var(--border-color)",
+                      background: "transparent",
+                      color: "#f87171",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
               ))}
             </div>
           </div>
@@ -176,8 +216,9 @@ export default function Watch2Gether() {
         >
           Rooms talk over a public relay (ntfy.sh) instead of a Re:List server: nothing is stored there, the
           room lives while someone is in it, and the chat is only as private as the invite link. Each person
-          plays in their own player — the room keeps the anime, episode, server and chat in sync, and
-          “Start together” counts everyone down so you press play at the same moment.
+          plays in their own player — the room keeps the anime, episode, server and chat in sync, announces
+          server and sub/dub switches by name, and anyone can drop a “started playing” note in chat. Rooms
+          you no longer need can be deleted with the ✕ beside them.
         </div>
       </div>
     </div>

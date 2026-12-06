@@ -22,9 +22,12 @@
 
 - **🍿 Watch 2Gether (no sign-in)**:
   - Create a room and share its invite link (`…/#/party/relist-xxxxxxx`) — whoever opens it lands on the same anime, episode and server.
-  - Built-in room chat with names and avatars, a live member list, and a 3-2-1 "start together" countdown.
+  - Opening a room asks for a display name, which is what other members see beside your chat messages.
+  - Built-in room chat with names and avatars, plus a live member list.
+  - Server and sub/dub switches are announced in chat by name (e.g. "Alex switched the server to MegaPlay"), and starting an episode posts "Alex started playing EP 5".
   - Episode, server, subtitle and dub changes are published to the room instantly, and new members catch up to whatever is on screen.
   - Rooms run over a public peer-to-peer relay, so there is no Re:List server and nothing is stored; each person plays the video in their own player.
+  - Leaving a room keeps it in your recent list on the Watch 2Gether page. The ✕ beside a recent room (or **Delete room** inside the room) removes it and clears the shared anime/episode, so the code reopens empty.
 - **🪟 Theme-Aware Startup Screen**:
   - Each launch plays the Re:List wordmark animation with a hand-drawn garden of stems, leaves and roses that grows and withers.
   - The loading screen reads the active theme (including custom themes), so its background, lettering and flowers match what you picked.
@@ -114,3 +117,42 @@ cd frontend && npm install && cd ..
 
 # 3. Build the React frontend & start the application
 npm start
+```
+
+`npm start` builds the frontend and launches Electron, which serves the app from the bundled backend at `http://localhost:5000`.
+
+### Build the Windows Installer
+```bash
+npm run dist
+```
+
+This runs `vite build` in `frontend/` and then `electron-builder --win`, producing:
+
+```
+dist-installer\ReList-Setup-1.4.0.exe
+```
+
+Keep root `node_modules` installed when packaging — `backend/node_modules` is excluded from the installer, and `express`, `cors` and `axios` resolve from the root dependencies. The icon used for the exe lives in `logo.ico` and must contain a 256×256 image.
+
+### Tests & Lint
+```bash
+cd backend && node --test test/app.test.js
+cd frontend && npm run lint
+```
+
+---
+
+## 🔒 Privacy & Security
+
+- **No accounts, no sign-in.** The app never asks for an email, username or password, and there is no profile page.
+- **Local-only data.** Watch list, history, downloads and settings are stored in SQLite at `%APPDATA%\AnimeViewer\database.sqlite` on your machine.
+- **MyAnimeList is optional.** MAL tokens are kept on the local backend, not in browser storage, and only used when you connect that account yourself.
+- **Watch 2Gether is relay-based.** Room state and chat go through a public relay (ntfy.sh) and are not archived; the room ends when everyone leaves, and anyone holding the invite link can join.
+- **No telemetry.** The app sends nothing to the developer beyond the automatic update check against GitHub Releases.
+- **Third-party embeds.** Video playback happens in the streaming hosts' own frames; the app only removes their frame-blocking headers inside the player window and blocks their popups and redirects.
+
+---
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE).

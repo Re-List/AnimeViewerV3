@@ -40,7 +40,7 @@
     "asar": true,
     "win": {
       "target": "nsis",
-      "icon": "logo.png",
+      "icon": "logo.ico",
       "artifactName": "ReList-Setup-${version}.${ext}"
     },
     "nsis": {
