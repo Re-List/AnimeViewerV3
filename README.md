@@ -99,11 +99,11 @@
 
 ### 📱 Android (Beta)
 
-> ⚠️ **BETA VERSION:** The Android version is currently in beta. You may encounter bugs, stability issues or incomplete features.
+> ⚠️ **BETA VERSION:** The Android version 1.4.0 is currently in beta. You may encounter bugs, stability issues or incomplete features.
 
-1. Download the Android APK using the link below:
+1. Download the Android APK for version 1.4.0 using the link below:
 
-   **[⬇️ Download Re:List for Android (Beta)](https://tinyurl.com/ReListapk)**
+   **[⬇️ Download Re:List for Android (Beta)](https://github.com/Re-List/AnimeViewerV3/releases/download/v1.4.0/ReList-1.4.0-beta.apk)**
 
 2. Install the downloaded APK on your Android device.
 3. Launch Re:List and enjoy!
