@@ -7,7 +7,7 @@
 **A high-performance, ad-free desktop anime streaming and catalog player — local-first, no account required.**
 
 [![Version](https://img.shields.io/badge/version-1.4.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
-[![Android](https://img.shields.io/badge/Beta-1.4.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases/download/v1.4.0/ReList-1.4.0-beta.apk)
+[![Android](https://img.shields.io/badge/Android-Beta V1.4.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases/download/v1.4.0/ReList-1.4.0-beta.apk)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-brightgreen.svg?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg?style=for-the-badge)](LICENSE)
