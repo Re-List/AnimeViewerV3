@@ -7,7 +7,7 @@
 **A high-performance, ad-free desktop anime streaming and catalog player — local-first, no account required.**
 
 [![Version](https://img.shields.io/badge/version-1.4.0-ff0080?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-brightgreen.svg?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%20Beta-brightgreen.svg?style=for-the-badge)](https://github.com/Re-List/AnimeViewerV3/releases)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg?style=for-the-badge)](LICENSE)
 [![React](https://img.shields.io/badge/React-19.0-61dafb.svg?style=for-the-badge&logo=react)](https://react.dev/)
 [![Electron](https://img.shields.io/badge/Electron-Latest-47848F.svg?style=for-the-badge&logo=electron)](https://www.electronjs.org/)
@@ -90,10 +90,23 @@
 
 ## 📦 Installation
 
+### 🪟 Windows
+
 1. Navigate to the [Latest Releases](https://github.com/Re-List/AnimeViewerV3/releases) page.
 2. Download **`ReList-Setup-1.4.0.exe`**.
 3. Run the installer, select your install destination, and launch Re:List.
 4. Auto-updates will notify and install automatically on future releases.
+
+### 📱 Android (Beta)
+
+> ⚠️ **BETA VERSION:** The Android version is currently in beta. You may encounter bugs, stability issues or incomplete features.
+
+1. Download the Android APK using the link below:
+
+   **[⬇️ Download Re:List for Android (Beta)](https://tinyurl.com/ReListapk)**
+
+2. Install the downloaded APK on your Android device.
+3. Launch Re:List and enjoy!
 
 There is no sign-up and no sign-in: the app opens straight into the catalog, and Watch 2Gether rooms are joined with a link.
 
